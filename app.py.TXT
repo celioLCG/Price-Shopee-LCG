@@ -1,0 +1,56 @@
+import streamlit as st
+
+# Configuração da página
+st.set_page_config(page_title="Calculadora de Preço de Venda", page_icon="💰")
+
+st.title("💰 Calculadora de Preço de Venda")
+st.markdown("Preencha os dados abaixo para encontrar o preço ideal.")
+
+# Barra lateral para entrada de dados
+st.sidebar.header("Custos do Produto")
+custo_compra = st.sidebar.number_input("Custo de Compra (R$)", min_value=0.0, value=50.0, step=1.0)
+frete_entrada = st.sidebar.number_input("Frete/Embalagem (R$)", min_value=0.0, value=5.0, step=1.0)
+
+st.sidebar.header("Taxas e Margens (%)")
+impostos = st.sidebar.slider("Impostos (%)", 0, 30, 6)
+taxa_cartao = st.sidebar.slider("Taxas de Cartão/Marketplace (%)", 0, 25, 12)
+custo_fixo = st.sidebar.slider("Custos Fixos/Aluguel (%)", 0, 40, 10)
+lucro_desejado = st.sidebar.slider("Margem de Lucro Desejada (%)", 1, 100, 20)
+
+# Lógica de Cálculo
+soma_percentuais = impostos + taxa_cartao + custo_fixo + lucro_desejado
+custo_total_direto = custo_compra + frete_entrada
+
+if soma_percentuais >= 100:
+    st.error("⚠️ Atenção: A soma das taxas e do lucro ultrapassa 100%. O preço de venda seria infinito!")
+else:
+    markup_divisor = (100 - soma_percentuais) / 100
+    preco_venda = custo_total_direto / markup_divisor
+    
+    # Exibição dos Resultados
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.metric("Preço Sugerido", f"R$ {preco_venda:.2f}")
+        st.metric("Lucro Líquido (R$)", f"R$ {(preco_venda * (lucro_desejado/100)):.2f}")
+        
+    with col2:
+        st.metric("Total de Impostos", f"R$ {(preco_venda * (impostos/100)):.2f}")
+        st.metric("Taxas de Venda", f"R$ {(preco_venda * (taxa_cartao/100)):.2f}")
+
+    # Explicação Visual
+    st.info(f"Para cada R$ 100,00 vendidos, R$ {soma_percentuais:.2f} já estão comprometidos com taxas e lucro.")
+
+    # Tabela de decomposição do preço
+    st.write("### Decomposição do Preço Final")
+    dados = {
+        "Descrição": ["Custo do Produto", "Impostos", "Taxas de Venda", "Custos Fixos", "Lucro Real"],
+        "Valor (R$)": [
+            custo_total_direto,
+            preco_venda * (impostos/100),
+            preco_venda * (taxa_cartao/100),
+            preco_venda * (custo_fixo/100),
+            preco_venda * (lucro_desejado/100)
+        ]
+    }
+    st.table(dados)
